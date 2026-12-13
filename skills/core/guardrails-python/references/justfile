@@ -13,7 +13,7 @@ fmt:
     uv run ruff format .
 
 typecheck:
-    uv run ty check src tests
+    uv run ty check
 
 test *args:
     uv run pytest {{ args }}

@@ -35,13 +35,15 @@ Recent ruff versions print rule names (`invalid-function-name`), not codes (`N80
 
 ### 3. Type checks: ty
 
-`ty check src tests`. Set `python-version` in `[tool.ty.environment]`. Gradual typing is fine; a new `# type: ignore` needs a reason in the same line.
+`ty check` (project-root discovery; pass paths only to narrow it). Set `python-version` in `[tool.ty.environment]`. Gradual typing is fine; a new `# type: ignore` needs a reason in the same line.
 
 Plant: `count: int = "three"` (`invalid-assignment`).
 
 ### 4. Public-interface boundary: ruff `SLF001` + `PLC2701`
 
 Tests exercise what users of the package can call. `SLF001` fails on `obj._name` and `PLC2701` on `from pkg.mod import _name` from another module. `PLC2701` is a preview rule, so enable it with `preview = true` plus `explicit-preview-rules = true`. Then only explicitly selected preview rules run, and every other rule keeps its stable behaviour. Check this by diffing `ruff check` output with and without preview.
+
+`PLC2701` skips relative imports and imports within the importing file's own top-level package. The boundary therefore holds for tests in a separate top-level `tests/` directory that use absolute imports, which is the layout this skill sets up. If tests live inside the package, move them out or accept the gap and name it in the change report.
 
 If existing tests reach private names, list each file under `per-file-ignores` with a reason comment, and shrink that list over time.
 
@@ -64,7 +66,7 @@ Only when the security profile calls for them, each as its own recipe and PR:
 | Profile signal | Extra |
 |---|---|
 | parses untrusted input, pure functions with invariants | Hypothesis property tests |
-| ships dependencies to users or servers | `uv run pip-audit` (or `uvx pip-audit`) in CI |
+| ships dependencies to users or servers | `uv export --format requirements-txt --no-emit-project -o audit.txt && uvx pip-audit -r audit.txt --disable-pip` in CI (audits the lockfile; bare `uvx pip-audit` audits its own environment) |
 | test suite trusted to catch regressions | mutmut (scheduled, not per PR) |
 
 ## Done when
