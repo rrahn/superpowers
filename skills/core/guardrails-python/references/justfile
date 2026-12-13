@@ -1,10 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # Every guardrail; run before pushing
-check: lint typecheck test
+check: format-check lint typecheck test
 
 lint:
     uv run ruff check .
+
+format-check:
     uv run ruff format --check .
 
 # Fix lint and formatting

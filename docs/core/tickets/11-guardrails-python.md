@@ -1,6 +1,6 @@
 # 11: `guardrails-python`
 
-**What to build:** `skills/core/guardrails-python/` with one section per category (ADR-0005), proven on `app/`. Links to `ai2code/python-uv` for uv usage instead of duplicating it.
+**What to build:** `skills/core/guardrails-python/` with the setup sequence from ADR-0005, proven on `app/`. Links to `ai2code/python-uv` for uv usage instead of duplicating it. Provide one CI workflow template per recipe.
 
 | Category | Tooling |
 |---|---|
@@ -10,11 +10,12 @@
 | Public-interface boundary | ruff `SLF001` + `PLC2701` (private access and private imports across modules) |
 | Tests | pytest |
 | Single check command | `just check` via uv |
+| CI | one workflow per recipe, chosen at setup |
 | Profile-driven extras | Hypothesis, mutmut, pip-audit |
 
 **Blocked by:** 09
 
-**Status:** done: skill written from the `app/` trial; boundary rules added in #28
+**Status:** done: skill written from the `app/` trial; boundary rules added in #28; per-recipe CI templates added
 
 - [x] Each category ends with a planted violation that fails `just check`, then is reverted
 - [x] `app/` passes unchanged or with a minimal, separate PR

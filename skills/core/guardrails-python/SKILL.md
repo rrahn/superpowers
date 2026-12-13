@@ -5,7 +5,7 @@ description: Set up deterministic Python guardrails (format, naming, bug and sec
 
 # Python guardrails
 
-Checks that fail CI hold for every change, whoever wrote it; rules in a prompt do not. Set up the categories below in order, each covered by `just check`, and leave the repository passing. For uv usage itself (`uv run`, `uv sync`, project layout) follow `python-uv`; this skill only decides what is checked.
+Checks that fail CI hold for every change, whoever wrote it; rules in a prompt do not. Set up the project in order: calibrate, scaffold only what's missing, prove each check, define the local `just check`, then create the selected CI workflows. For uv usage itself (`uv run`, `uv sync`, project layout) follow `python-uv`; this skill only decides what is checked.
 
 ## Rules
 
@@ -21,7 +21,7 @@ Config: [`pyproject.toml`](references/pyproject.toml) fragment.
 
 ### 1. Format: `ruff format`
 
-`ruff format --check .` in `lint`. If the code has never been formatted, format it in its own commit and list that commit in `.git-blame-ignore-revs`.
+`ruff format --check .` in its own `format-check` recipe and CI workflow. If the code has never been formatted, format it in its own commit and list that commit in `.git-blame-ignore-revs`.
 
 Plant: `x = {  "a":1 }`.
 
@@ -55,11 +55,26 @@ Plant: a private import and a private attribute access in a test.
 
 Plant: `assert 1 == 2`.
 
-### 6. Single check command: `just check`
+### 6. One local command: `just check`
 
-[`justfile`](references/justfile): `check: lint typecheck test`. Mirror it in a pre-commit hook only if the project already uses pre-commit. `just check` is the local command before pushing. In CI, each recipe is its own workflow file that runs `uv sync --locked` and `just <recipe>`, never one workflow running `just check` (ADR-0003).
+[`justfile`](references/justfile): `check: format-check lint typecheck test`. `just check` is the local command before pushing.
 
-### 7. Profile-driven extras
+### 7. CI workflows
+
+Ask which CI workflows to create; default to each check not already covered by the project's CI. Create one file per check from [`workflows/`](references/workflows/) in `.github/workflows/`. Each workflow installs dependencies with `uv sync --locked`, then runs exactly one `just` recipe. Never add a workflow that runs `just check`; keep existing workflows unchanged and report skipped checks (ADR-0003).
+
+| File | Runs | Create when |
+|---|---|---|
+| `ci_format.yml` | `just format-check` | not already covered |
+| `ci_lint.yml` | `just lint` | not already covered |
+| `ci_typecheck.yml` | `just typecheck` | not already covered |
+| `ci_unit.yml` | `just test` | the project's CI does not run unit tests yet |
+
+Replace `<default-branch>` with the project's base branch. Pin every action to a commit SHA with its version as a comment.
+
+Plant a violation for each selected recipe and verify that only its workflow fails; revert the violation.
+
+### 8. Profile-driven extras
 
 Only when the security profile calls for them, each as its own recipe and PR:
 
@@ -71,6 +86,7 @@ Only when the security profile calls for them, each as its own recipe and PR:
 
 ## Done when
 
-- `just check` passes on the untouched tree, and CI runs it.
+- `just check` passes on the untouched tree.
+- Each selected CI workflow runs one recipe and was proven to fail independently.
 - A table in the PR shows each planted violation and the rule that caught it.
 - The change report names findings left in existing code and any `per-file-ignores` added.
