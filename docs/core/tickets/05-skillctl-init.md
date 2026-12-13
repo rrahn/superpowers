@@ -1,6 +1,6 @@
 # 05: `skillctl init` and repository templates
 
-**What to build:** `templates/repo/` (AGENTS.md skeleton, `GLOSSARY.md`, `docs/adr/0000-template.md`, `docs/security-profile.md`, `.github/pull_request_template.md` with the change report, caller workflow for ticket 04). `skillctl init [--force]` copies them into the current repository.
+**What to build:** `templates/repo/` (AGENTS.md skeleton, `GLOSSARY.md`, `docs/adr/0000-template.md`, `docs/security-profile.md`, `.github/pull_request_template.md` with the change report, security-scan workflows from ticket 04). `skillctl init [--force]` copies them into the current repository.
 
 **Blocked by:** 03, 04
 
