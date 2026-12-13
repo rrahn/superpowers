@@ -7,14 +7,19 @@
 | Format | ruff format |
 | Lint and naming | ruff (`N`, `B`, `S`, …) |
 | Type checks | ty |
-| Public-interface boundary | tests don't import `_private` names (Semgrep rule from ticket 04) |
+| Public-interface boundary | ruff `SLF001` + `PLC2701` (private access and private imports across modules) |
 | Tests | pytest |
 | Single check command | `just check` via uv |
 | Profile-driven extras | Hypothesis, mutmut, pip-audit |
 
 **Blocked by:** 09
 
-**Status:** todo
+**Status:** done: skill written from the `app/` trial; boundary rules added in #28
 
-- [ ] Each category ends with a planted violation that fails `just check`, then is reverted
-- [ ] `app/` passes unchanged or with a minimal, separate PR
+- [x] Each category ends with a planted violation that fails `just check`, then is reverted
+- [x] `app/` passes unchanged or with a minimal, separate PR
+
+**Trial notes:**
+
+- `app/` already covered format, lint, types and tests; the only gap was the boundary, closed with two ruff rules (#28) instead of Semgrep.
+- `PLC2701` is preview-only; `explicit-preview-rules` keeps every other rule on stable behaviour.

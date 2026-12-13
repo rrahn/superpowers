@@ -10,4 +10,4 @@
 - [ ] Action SHAs pinned; `permissions: contents: read`
 - [ ] Semgrep rules are checked out from `rrahn/superpowers` at the workflow's own commit (`job.workflow_sha`), so callers scan with rules from the same pinned revision; verified from an external caller repository
 - [ ] Fixture with a known secret-like string and a known Semgrep hit fails as expected
-- [ ] First custom Semgrep rule: tests must not import private (`_`-prefixed) names (Python)
+- [ ] First custom Semgrep rule covers something the language linters cannot (Python private imports are ruff `PLC2701`, ticket 11)

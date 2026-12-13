@@ -1,0 +1,28 @@
+# Guardrail fragment for pyproject.toml. Adjust line-length, python version and package path.
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "ruff>=0.6",
+    "ty>=0.0.89,<0.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "S", "N", "SIM", "RUF", "SLF001", "PLC2701"]
+# PLC2701 (importing a private name) is a preview rule; only explicitly selected preview rules run.
+preview = true
+explicit-preview-rules = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.ty.environment]
+python-version = "3.12"

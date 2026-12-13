@@ -1,0 +1,19 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+# Everything CI runs
+check: lint typecheck test
+
+lint:
+    uv run ruff check .
+    uv run ruff format --check .
+
+# Fix lint and formatting
+fmt:
+    uv run ruff check --fix .
+    uv run ruff format .
+
+typecheck:
+    uv run ty check src tests
+
+test *args:
+    uv run pytest {{ args }}
