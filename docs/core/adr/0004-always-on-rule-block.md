@@ -3,8 +3,8 @@
 **Status:** accepted
 
 Copilot loads skills on demand by description; copying `skills/core/` into a scope does not put
-anything in every session. Plugin harnesses (Claude Code, Cursor, Codex) can inject context through
-`hooks/session-start`, but `skillctl` installs skills, not plugins.
+anything in every session. Plugin harnesses that register `hooks/session-start`
+(Claude Code, Cursor) can inject context through it, but `skillctl` installs skills, not plugins.
 
 So the always-on content lives in one file, `skills/core/RULES.md` (≤ ~100 lines), and has two
 delivery paths:
@@ -14,6 +14,8 @@ delivery paths:
   scope and `AGENTS.md` (or `.github/copilot-instructions.md`) for the repository scope. Text outside
   the markers is never touched. Ticket 01 confirms the exact locations against current Copilot docs
   and records them here.
-- **Plugin harnesses:** `hooks/session-start` injects the same file.
+- **Plugin harnesses that register the hook (Claude Code, Cursor):** `hooks/session-start` injects
+  the same file. The documented Codex install only links skills, so Codex is out of scope until it
+  gets its own instructions-file integration and acceptance check.
 
 Accepted only when a fresh session in each scope answers from the block.

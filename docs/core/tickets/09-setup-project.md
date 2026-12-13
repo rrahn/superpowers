@@ -2,7 +2,7 @@
 
 **What to build:** `skills/core/setup-project/` (user-invoked). Explore the repository, present findings, then one question at a time with a recommended default: language(s), security profile, templates via `skillctl init`, always-on block, CI caller for `agent-guardrails`. Then invoke `guardrails-<language>` for each language (ADR-0005).
 
-**Blocked by:** 03, 04, 05
+**Blocked by:** 03, 04, 05, 06
 
 **Status:** todo
 

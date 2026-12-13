@@ -78,7 +78,8 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
   - `guardrails/semgrep/` — my Semgrep rules, referenced by the workflow.
   - `evals/<task>/` — task prompt, starting repo state, rubric.
 - **Core skills** (names provisional, settled in their tickets):
-  - `working-agreement` — the bootstrap: contract first, approval gate, PR size, change report.
+  - `working-agreement` — depth behind the rule block: contract first, approval gate, PR size,
+    change report, with examples.
   - `engineering-standards` — naming, simple design, Rule of Three, deep modules, testing public contracts.
   - `owasp-security-consult` — imported from my existing global skill, extended to read the security profile.
   - `correction-to-check` — the learning loop.
@@ -123,4 +124,4 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 
 - The current `hooks/session-start` reads `skills/using-superpowers/SKILL.md`, which moved to
   `skills/superpowers/using-superpowers/` — the hook is already broken in this fork. Ticket 01 fixes
-  it by pointing it at `working-agreement`.
+  it by pointing it at `skills/core/RULES.md`.
