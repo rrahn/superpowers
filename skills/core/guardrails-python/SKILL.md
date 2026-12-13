@@ -41,7 +41,7 @@ Plant: `count: int = "three"` (`invalid-assignment`).
 
 ### 4. Public-interface boundary: ruff `SLF001` + `PLC2701`
 
-Tests exercise what users of the package can call. `SLF001` fails on `obj._name` and `PLC2701` on `from pkg.mod import _name` from another module. `PLC2701` is a preview rule, so enable it with `preview = true` plus `explicit-preview-rules = true`. Then only explicitly selected preview rules run, and every other rule keeps its stable behaviour. Check this by diffing `ruff check` output with and without preview.
+Tests exercise what users of the package can call. `SLF001` fails on `obj._name` and `PLC2701` on `from pkg.mod import _name` from another module. `PLC2701` is a preview rule, so enable it with `preview = true` plus `explicit-preview-rules = true`. `explicit-preview-rules` limits which preview *rules* run, but `preview = true` can still change how stable rules behave. Diff `ruff check --no-preview` against `ruff check` on setup and on every ruff upgrade (ruff is pinned by the lockfile), and record any differences in the change report.
 
 `PLC2701` skips relative imports and imports within the importing file's own top-level package. The boundary therefore holds for tests in a separate top-level `tests/` directory that use absolute imports, which is the layout this skill sets up. If tests live inside the package, move them out or accept the gap and name it in the change report.
 

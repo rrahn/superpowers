@@ -22,4 +22,4 @@
 **Trial notes:**
 
 - `app/` already covered format, lint, types and tests; the only gap was the boundary, closed with two ruff rules (#28) instead of Semgrep.
-- `PLC2701` is preview-only; `explicit-preview-rules` keeps every other rule on stable behaviour.
+- `PLC2701` is preview-only. `explicit-preview-rules` limits which preview rules run, but preview can still alter stable rules; on `app/` with ruff 0.17.1 the output is identical with and without preview.
