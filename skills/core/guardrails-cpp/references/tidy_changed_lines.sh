@@ -71,9 +71,7 @@ done <<< "$candidates"
 db_dir=$build_dir
 if [ "${#headers[@]}" -gt 0 ]; then
     db_dir=$build_dir/guardrails_tidy
-    while IFS= read -r tu; do
-        sources+=("$tu")
-    done < <(python3 - "$build_dir" "$db_dir" "$test_glob" "${headers[@]}" <<'PY'
+    generated=$(python3 - "$build_dir" "$db_dir" "$test_glob" "${headers[@]}" <<'PY'
 import fnmatch, json, os, pathlib, sys
 
 build_dir, db_dir, test_glob, headers = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3], sys.argv[4:]
@@ -101,6 +99,9 @@ for header in headers:
 (db_dir / "compile_commands.json").write_text(json.dumps(db))
 PY
 )
+    while IFS= read -r tu; do
+        sources+=("$tu")
+    done <<< "$generated"
 fi
 
 if [ "${#sources[@]}" -eq 0 ]; then

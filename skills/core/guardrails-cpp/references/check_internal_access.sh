@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 allowlist=${GUARDRAILS_ALLOWLIST:-test/guardrails/internal_access_allowlist.txt}
 test_dir=${GUARDRAILS_TEST_DIR:-test/unit}
-pattern=${GUARDRAILS_INTERNAL_PATTERN:-'(\bdetail::|::_[a-z])'}
+pattern=${GUARDRAILS_INTERNAL_PATTERN:-'(\bdetail[[:space:]]*::|::[[:space:]]*_[a-z])'}
 
 allowed=$(awk '!/^[[:space:]]*(#|$)/ {print $1}' "$allowlist" | sort -u)
 using=$(git ls-files "$test_dir/*.cpp" "$test_dir/*.hpp" | xargs grep -lE "$pattern" | sort -u || true)
