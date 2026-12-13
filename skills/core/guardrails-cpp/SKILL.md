@@ -79,19 +79,24 @@ just format       rewrites formatting of the changed lines
 
 ## 5. CI workflows
 
-One independent workflow file per recipe, never one workflow running `just check`: a red check then names what broke without reading logs. Copy the chosen files from [`workflows/`](references/workflows/) into `.github/workflows/`, following the project's file naming:
+Create one workflow file per recipe chosen in "Ask first", never one workflow running `just check`: a red check then names what broke without reading logs. Each file calls `just <recipe>`, so CI and local runs cannot drift.
 
-| File | Runs |
-|---|---|
-| `ci_format.yml` | `just format-check` |
-| `ci_lint.yml` | `just tidy` |
-| `ci_public_interface.yml` | `just internal-access` |
-| `ci_unit.yml` | `just test` (skip if the project's CI already runs unit tests) |
-| `ci_header.yml` | `just header-test` (header-only) |
+For each chosen file:
 
-Each calls `just <recipe>`, so CI and local runs cannot drift. Fill in the toolchain image and base branch.
+1. Create `.github/workflows/<file>` from its template in [`workflows/`](references/workflows/). If the project names its workflows differently, follow its naming and say so in the change report.
+2. Replace `<default-branch>` with the base branch and `<toolchain-image>` with the compiler image the project's CI already uses (or a setup step that installs the compiler and CMake).
+3. Pin every action to a commit SHA, with the version as a comment.
+4. Prove it: push a branch with the recipe's planted violation; only this workflow turns red. Revert.
 
-Plant: push the planted violation on a branch → only its workflow turns red.
+| File | Name | Runs | Create when |
+|---|---|---|---|
+| `ci_format.yml` | Format | `just format-check` | always |
+| `ci_lint.yml` | Lint | `just tidy` | always |
+| `ci_public_interface.yml` | Public interface | `just internal-access` | always |
+| `ci_unit.yml` | Unit | `just test` | the project's CI does not run unit tests yet |
+| `ci_header.yml` | Header | `just header-test` | header-only library |
+
+Never edit or delete the project's existing workflows; if one already runs a recipe, skip that file and say so.
 
 ## 6. Profile-driven extras
 
@@ -106,5 +111,6 @@ Only when the security profile calls for them, each as its own recipe and PR:
 ## Done when
 
 - Every recipe was seen failing on its planted violation.
+- Every chosen CI workflow file exists and was seen red on its planted violation, alone.
 - `test/guardrails/README.md` lists the recipes, the exceptions and the known failures in existing code.
 - The change report names what fails today and why.
