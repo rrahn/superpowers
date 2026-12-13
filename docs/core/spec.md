@@ -14,7 +14,10 @@ workflows (91 skills, 45 agents); none of it states *my* standard, and none of i
 
 A small `core` collection plus the non-skill pieces a repository needs:
 
-- **Rules** the agent always sees — few, each with when it applies and when it doesn't.
+- **Rules** the agent always sees — few, each with when it applies and when it doesn't — shipped
+  as one always-on rule block, because skills alone are loaded on demand.
+- **`setup-project`**, which asks for the language and hands over to that language's guardrails
+  skill (`guardrails-cpp`, `guardrails-python`, …).
 - **Guardrails** that enforce what can be checked mechanically, shipped as a reusable workflow.
 - **A working agreement** that replaces superpowers' bootstrap: contract first → I approve →
   implement → change report. I review two short artefacts, not the reasoning.
@@ -38,7 +41,7 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 6. As a developer, I want rules on naming, simple design, and when a design pattern is justified, so that code reads like a careful human wrote it.
 7. As a developer, I want tests written against public interfaces and contracts only, so that refactoring doesn't break tests.
 8. As a developer, I want each rule to state when it applies, when it doesn't, and what to do when unsure, so that the agent doesn't apply it everywhere.
-9. As a developer, I want the always-loaded rules to stay under ~100 lines, so that they don't crowd out the task.
+9. As a developer, I want the always-loaded rules to stay under ~100 lines and be present in every fresh session after installing core, globally or in a repository, so that they don't crowd out the task and "always-on" is verified rather than assumed.
 
 ### Security
 
@@ -57,6 +60,15 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 16. As a developer, I want a skill that turns a review correction into a proposal (guardrail, rule, or nothing) as a PR to this repository, so that my corrections accumulate instead of repeating.
 17. As a developer, I want 3–5 fixed eval tasks with a short rubric, so that I can compare models and rule changes on my own criteria.
 
+### Project setup
+
+18. As a developer, I want one `setup-project` skill that explores the repository, asks which language(s) it uses, and confirms each step with a recommended default, so that setting up a repo is one conversation.
+19. As a developer, I want `setup-project` to hand the language-specific work to a guardrails skill per language, so that adding a language means adding one skill, not editing the setup.
+20. As a developer, I want every guardrails skill to cover the same categories (format, lint and naming, type checks, public-interface boundary, tests, single check command, profile-driven extras), so that every repo gets the same floor whatever the language.
+21. As a developer, I want each guardrail proven by planting a violation and watching the check fail, so that I know it actually bites.
+22. As a developer, I want deliberate exceptions (e.g. tests of SIMD `detail` internals) listed explicitly in the repository, so that new exceptions need a justification.
+23. As a developer, I want extras like sanitizers, fuzzing, or mutation testing enabled only when the security profile calls for them, so that guardrails don't inflate.
+
 ## Implementation Decisions
 
 - **Layout.**
@@ -70,10 +82,17 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
   - `engineering-standards` — naming, simple design, Rule of Three, deep modules, testing public contracts.
   - `owasp-security-consult` — imported from my existing global skill, extended to read the security profile.
   - `correction-to-check` — the learning loop.
+  - `setup-project` — user-invoked; explores, asks for the language(s), runs `skillctl init`, fills
+    in the security profile with me, then invokes the matching guardrails skill(s). See ADR-0005.
+  - `guardrails-cpp`, `guardrails-python` — user-invoked via `setup-project`; one section per
+    guardrail category, each ending with the planted-violation proof.
 - **Rule format.** Every rule has four parts: principle, applies when, doesn't apply when, if unsure.
   See ADR-0002.
-- **Bootstrap.** `hooks/session-start` and plugin manifests load `working-agreement` instead of
-  `using-superpowers`. See ADR-0001.
+- **Always-on rule block.** `skills/core/RULES.md` (≤ ~100 lines) holds the working agreement digest
+  and the engineering rules; skills hold depth. `skillctl install --collection core` writes it as a
+  managed, marker-delimited block into the scope's always-on instructions file (global and
+  repository locations confirmed in ADR-0004). Plugin harnesses inject the same file through
+  `hooks/session-start`. See ADR-0001, ADR-0004.
 - **Enforcement order.** Prefer a guardrail; fall back to a rule; skills hold depth. See ADR-0002.
 - **Reusable workflow inputs:** `check-command` (e.g. `just check`), `semgrep-config` (defaults to
   this repo's rules plus `p/default`), `setup` (language toolchain). Pinned action SHAs, `contents: read`.
@@ -87,6 +106,10 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 - `skillctl` changes follow `app/` testing decisions (CLI seam via `create_app(deps)`, snapshots).
 - The reusable workflow is exercised by a caller workflow in this repository against a fixture repo
   under `guardrails/fixtures/` with one known secret-like string and one known Semgrep hit.
+- Always-on acceptance: after install in each scope, a fresh session asked "what is your working
+  agreement?" answers from the rule block. Recorded manually in the ticket, per harness.
+- Guardrails skills are accepted by running them on a real repository per language
+  (`pairwise_aligner` for C++, `app/` for Python), with each planted violation failing `just check`.
 - Skills and rules are not unit-tested; they are judged by the evals.
 
 ## Out of Scope
