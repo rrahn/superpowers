@@ -27,7 +27,7 @@ Plant: a misformatted line in a changed file.
 
 ### 2. Lint and naming — clang-tidy
 
-Enable `bugprone-*`, `modernize-*` and `readability-identifier-naming`. Set `WarningsAsErrors` to those families, not `'*'`.
+Enable `bugprone-*`, `modernize-*` and `readability-identifier-naming`. Set `WarningsAsErrors` to those families, not `'*'`. Set `HeaderFilterRegex` to the project's own headers (e.g. `'.*/(include/<project>|test/unit)/.*'`); without it, findings in headers are suppressed and `-line-filter` cannot bring them back.
 
 Naming: one case style per kind, plus `IgnoredRegexp` for the project's real conventions (a leading `_` for implementation details, `_t` on type template parameters, domain tokens, gtest's `SetUp`/`TearDown`/`GetParam`/`TestBody`). Loosen a rule only for a convention seen in several places, never for a single outlier.
 
