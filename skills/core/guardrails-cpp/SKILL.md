@@ -1,85 +1,93 @@
 ---
 name: guardrails-cpp
-description: Set up deterministic C++ guardrails (format, naming, bug patterns, warnings, public-interface tests) behind `just check` in a CMake repository. Use when setup-project hands over a C++ repository, or the user asks to add or tighten C++ linting, formatting or test checks.
+description: Set up deterministic C++ guardrails (build and test scaffold, header test, public-interface tests, format, naming, bug patterns) behind `just check` in a CMake repository. Use when setup-project hands over a C++ repository, or the user asks to add or tighten C++ test, lint or format checks.
 ---
 
 # C++ guardrails
 
-Checks that fail CI hold for every change, whoever wrote it; rules in a prompt do not. Set up the categories below in order, each as a recipe of `just check`, and leave the repository passing.
+A guardrail is a command that fails on a violation, on any machine, whoever wrote the code. Every guardrail is a recipe in the [`justfile`](references/justfile); `just check` runs all of them. CI is the project's own business: it calls the same recipes, in as many parallel jobs as it likes. This skill writes no CI.
+
+## Ask first
+
+One question at a time, with the recommended default:
+
+1. **Header-only library?** Yes → set up the header test (part 2). No → skip it.
+2. **Base branch** for changed-line checks (default: the remote's default branch).
+3. **Which existing parts to keep**: if CMake, a test framework or a test layout exist, adapt to them; never replace them.
 
 ## Rules
 
-- **Calibrate, don't impose.** Read the existing code first. Formatting and naming follow what the project already does; a disabled check names the project idiom it conflicts with.
-- **Changed lines only.** Measure drift first (`git-clang-format --diff` against the root commit, `clang-tidy` on a few TUs). If existing code would fail, check only lines changed against the PR base. A wholesale reformat is its own PR, listed in `.git-blame-ignore-revs`.
-- **Pin tools.** `uvx --from clang-format==<v>` and `uvx --from clang-tidy==<v>` give the same binaries locally and in CI. Pin GitHub Actions by SHA.
-- **Prove every check.** Plant one violation per check, confirm it fails with the expected message, revert. A check never seen failing is not a guardrail.
-- **Exceptions only shrink.** Every exception has a reason, and a stale exception fails the check.
-- **Report, don't fix.** Findings in untouched code go into the guardrails README and to the user, not into this PR. Keep the PR ≤ ~400 lines.
+- **Calibrate, don't impose.** Formatting and naming follow what the code already does. Every disabled check names the project idiom it conflicts with.
+- **Changed lines only, when drift is large.** Measure first (`git-clang-format --diff` against the root commit). If existing code would fail, format and tidy check only lines changed against the base. A wholesale reformat is its own PR, listed in `.git-blame-ignore-revs`.
+- **Pin tools.** `uvx --from clang-format==<v>` and `uvx --from clang-tidy==<v>`.
+- **Prove every check.** Plant one violation, confirm the recipe fails with the expected message, revert.
+- **Exceptions only shrink.** Each has a reason; a stale one fails the check.
+- **A failing check stays in `check`.** If existing code fails it, that is a separate problem: report it, fix it in its own PR.
 
-## Categories
+## 1. Scaffold
 
-### 1. Format — clang-format
+Create only what is missing:
 
-Start from the closest existing style (the project's, a dependency's, or LLVM) and adjust brace and lambda options until untouched files change least. Commit only the options that differ from `BasedOnStyle`. Check that the trimmed file formats every file byte-identically to the full dump.
+- `test/unit/CMakeLists.txt` building one executable per `*_test.cpp`, registered with ctest.
+- GoogleTest via `FetchContent` (pinned tag).
+- Warnings as errors in the test build: `-Wall -Wextra -pedantic -Werror`.
+- `CMAKE_EXPORT_COMPILE_COMMANDS=ON` (clang-tidy needs it).
+- `/build/` in `.gitignore`.
 
-Recipes: `format-check` (`git-clang-format --diff <merge-base> -- <dirs>`) and `format` (same, without `--diff`).
-Plant: a misformatted line in a changed file.
+Plant: an unused variable → `just test` fails.
 
-### 2. Lint and naming — clang-tidy
+## 2. Tests
 
-Enable `bugprone-*`, `modernize-*` and `readability-identifier-naming`. Set `WarningsAsErrors` to those families, not `'*'`. Set `HeaderFilterRegex` to the project's own headers (e.g. `'.*/(include/<project>|test/unit)/.*'`); without it, findings in headers are suppressed and `-line-filter` cannot bring them back.
+| Recipe | Checks | Plant |
+|---|---|---|
+| `test` | unit tests pass (`ctest --output-on-failure`) | a failing assertion |
+| `internal-access` | unit tests use only the public interface | a new `detail::` use in a test; a stale allowlist entry; an entry without a reason |
+| `header-test` (header-only) | every public header compiles on its own and has a header guard | a header that uses `std::vector` without `<vector>` |
 
-Naming: one case style per kind, plus `IgnoredRegexp` for the project's real conventions (a leading `_` for implementation details, `_t` on type template parameters, domain tokens, gtest's `SetUp`/`TearDown`/`GetParam`/`TestBody`). Loosen a rule only for a convention seen in several places, never for a single outlier.
+**Public interface only.** [`check_internal_access.sh`](references/check_internal_access.sh) searches the unit tests for the project's markers of internal code (default: `detail::` and `::_name`; set `GUARDRAILS_INTERNAL_PATTERN` to match the project). A test that uses them must be listed in the allowlist with a reason. Seed the list with today's offenders.
 
-Use [`tidy_changed_lines.sh`](references/tidy_changed_lines.sh) rather than `clang-tidy-diff.py` when:
-- the library is header-only (headers have no compile command; the script analyses them through the test TUs and through one generated TU per changed header, so headers no test includes are still checked);
-- clang cannot parse the code that gcc accepts (the script ignores clang compile errors and fails only on check findings);
-- the build uses `-Werror` (it passes `-Wno-error`, because compiler errors bypass `-line-filter`).
+**Header test.** One generated TU per public header that includes it twice: catches missing includes and missing guards. Reuse the project's header test if it has one; otherwise generate the TUs in CMake with `file(GLOB_RECURSE … *.hpp)`.
 
-It still fails when clang-tidy itself fails (missing tool, bad config), so ignoring parse errors never turns into a silent pass.
+## 3. Static checks
 
-Plant: a bad name in a test, a bad name in a header, a use-after-move.
+| Recipe | Tool | Plant |
+|---|---|---|
+| `format-check` | `git-clang-format --diff <merge-base>` | a misformatted line |
+| `tidy` | clang-tidy via [`tidy_changed_lines.sh`](references/tidy_changed_lines.sh) | a bad name in a test and in a header; a use-after-move |
 
-### 3. Type checks — compiler warnings
+**Format.** Start from the closest existing style (the project's, a dependency's, or LLVM). Tune brace and lambda options until untouched files change least. Commit only the options that differ from `BasedOnStyle`, and check that the trimmed file formats every file byte-identically to the full dump.
 
-`-Wall -Wextra -pedantic -Werror` in the test build. Add a second compiler (clang next to gcc) only if the code builds with it. If it does not, record the error count in the README as a known gap and don't fix it here.
+**Tidy.** Enable `bugprone-*`, `modernize-*` and `readability-identifier-naming`, with `WarningsAsErrors` set to those families. Set `HeaderFilterRegex` to the project's headers; without it, header findings are suppressed. Naming: one case style per kind, plus `IgnoredRegexp` for conventions seen in several places (a leading `_` for internals, `_t` on type template parameters, gtest's `SetUp`/`TearDown`/`GetParam`/`TestBody`).
 
-Plant: an unused variable.
+The wrapper exists because `clang-tidy-diff.py` falls short:
+- In a header-only library, headers have no compile command. The wrapper analyses them through the test TUs and through one generated TU per changed header.
+- clang may not parse code that gcc accepts. The wrapper ignores clang compile errors but fails on findings and on tool failures.
+- Builds with `-Werror` turn warnings into errors that bypass `-line-filter`. The wrapper passes `-Wno-error`.
 
-### 4. Public-interface boundary
+## 4. One command
 
-Tests exercise what users can call. [`check_internal_access.sh`](references/check_internal_access.sh) fails when a test reaches `detail::` or `::_name` without an entry in the allowlist, and when an entry has gone stale. Seed the allowlist with today's offenders, each with a reason; configuration constants that tests legitimately read are candidates to become public.
+```text
+just check
+├── lint          format-check, internal-access, tidy
+├── test          configure, build, ctest
+└── header-test   header-only libraries
+just format       rewrites formatting of the changed lines
+```
 
-Header self-containment (every public header compiles alone) belongs here too. If the existing header test fails, keep it as a separate recipe outside `check` and list the failures.
+`GUARDRAILS_BASE` overrides the base (default `origin/<default-branch>`). A CI job sets it: on a PR, to the target branch; on a push, to the previous commit.
 
-Plant: a new `detail::` use in a test; an allowlist entry for a file that no longer needs it.
-
-### 5. Tests
-
-The existing framework (GoogleTest, Catch2) through `ctest --output-on-failure`. Add no tests here; this category only wires the runner into `just check`.
-
-Plant: a failing assertion.
-
-### 6. Single check command — `just check`
-
-A plain [`justfile`](references/justfile), not CMake presets: `check: lint test`, `lint: format-check internal-access tidy`. The merge base comes from `GUARDRAILS_BASE` (default `origin/<default-branch>`). Add `/build/` to `.gitignore`.
-
-CI: a separate lint job ([`guardrails.yml`](references/guardrails.yml)) in the project's existing build image, `fetch-depth: 0`, `persist-credentials: false`, `contents: read`. The base is `origin/<base_ref>` on PRs and `github.event.before` on pushes; against `HEAD` a push would check nothing. Leave the existing build matrix alone.
-
-### 7. Profile-driven extras
+## 5. Profile-driven extras
 
 Only when the security profile calls for them, each as its own recipe and PR:
 
 | Profile signal | Extra |
 |---|---|
 | parses untrusted input | libFuzzer target + ASan/UBSan build |
-| memory-unsafe internals, pointer arithmetic | ASan/UBSan test build |
-| public or security-sensitive repository | CodeQL |
-| test suite trusted to catch regressions | Mull mutation testing (scheduled, not per PR) |
+| memory-unsafe internals | ASan/UBSan test build |
+| test suite trusted to catch regressions | Mull mutation testing |
 
 ## Done when
 
-- `just check` passes on the untouched tree, and the CI lint job is green.
-- A table in the PR shows each planted violation, the recipe that caught it, and the message.
-- `<tests>/guardrails/README.md` lists the checks, the changed-lines policy, the exceptions and the known gaps.
-- The change report names the findings left in existing code.
+- Every recipe was seen failing on its planted violation.
+- `test/guardrails/README.md` lists the recipes, the exceptions and the known failures in existing code.
+- The change report names what fails today and why.
