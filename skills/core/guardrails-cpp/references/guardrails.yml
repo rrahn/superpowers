@@ -28,7 +28,8 @@ jobs:
     container:
       image: <project build image>
     env:
-      GUARDRAILS_BASE: origin/${{ github.base_ref || 'main' }}
+      # PRs: the target branch. Pushes: the previous tip, so the pushed commits are checked.
+      GUARDRAILS_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || 'origin/main' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -32,9 +32,11 @@ Enable `bugprone-*`, `modernize-*` and `readability-identifier-naming`. Set `War
 Naming: one case style per kind, plus `IgnoredRegexp` for the project's real conventions (a leading `_` for implementation details, `_t` on type template parameters, domain tokens, gtest's `SetUp`/`TearDown`/`GetParam`/`TestBody`). Loosen a rule only for a convention seen in several places, never for a single outlier.
 
 Use [`tidy_changed_lines.sh`](references/tidy_changed_lines.sh) rather than `clang-tidy-diff.py` when:
-- the library is header-only (headers have no compile command, so they are analysed through the test TUs that include them);
+- the library is header-only (headers have no compile command; the script analyses them through the test TUs and through one generated TU per changed header, so headers no test includes are still checked);
 - clang cannot parse the code that gcc accepts (the script ignores clang compile errors and fails only on check findings);
 - the build uses `-Werror` (it passes `-Wno-error`, because compiler errors bypass `-line-filter`).
+
+It still fails when clang-tidy itself fails (missing tool, bad config), so ignoring parse errors never turns into a silent pass.
 
 Plant: a bad name in a test, a bad name in a header, a use-after-move.
 
@@ -62,7 +64,7 @@ Plant: a failing assertion.
 
 A plain [`justfile`](references/justfile), not CMake presets: `check: lint test`, `lint: format-check internal-access tidy`. The merge base comes from `GUARDRAILS_BASE` (default `origin/<default-branch>`). Add `/build/` to `.gitignore`.
 
-CI: a separate lint job ([`guardrails.yml`](references/guardrails.yml)) in the project's existing build image, `fetch-depth: 0`, `persist-credentials: false`, `contents: read`, `GUARDRAILS_BASE=origin/${{ github.base_ref }}`. Leave the existing build matrix alone.
+CI: a separate lint job ([`guardrails.yml`](references/guardrails.yml)) in the project's existing build image, `fetch-depth: 0`, `persist-credentials: false`, `contents: read`. The base is `origin/<base_ref>` on PRs and `github.event.before` on pushes; against `HEAD` a push would check nothing. Leave the existing build matrix alone.
 
 ### 7. Profile-driven extras
 
