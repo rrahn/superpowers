@@ -56,10 +56,10 @@ while IFS= read -r file; do
     [ -n "$file" ] && headers+=("$file")
 done <<< "$(grep '\.hpp$' <<< "$changed" || true)"
 
+# Changed sources, plus every test TU when a header changed (they instantiate its templates).
+candidates=$(grep '\.cpp$' <<< "$changed" || true)
 if [ "${#headers[@]}" -gt 0 ]; then
-    candidates=$(git ls-files "$test_glob")
-else
-    candidates=$(grep '\.cpp$' <<< "$changed" || true)
+    candidates=$(printf '%s\n%s\n' "$candidates" "$(git ls-files "$test_glob")" | sort -u)
 fi
 sources=()
 while IFS= read -r file; do
