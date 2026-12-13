@@ -9,4 +9,4 @@
 - [ ] Action SHAs pinned; `permissions: contents: read`
 - [ ] `ci_semgrep.yml` checks out `rrahn/superpowers` at a pinned SHA, written by `setup-project`, so a repository scans with a known revision of the rules; verified from an external repository
 - [ ] Fixture with a known secret-like string and a known Semgrep hit fails as expected, each in its own workflow
-- [ ] First custom Semgrep rule: tests must not import private (`_`-prefixed) names (Python)
+- [ ] First custom Semgrep rule covers something the language linters cannot (Python private imports are ruff `PLC2701`, ticket 11)
