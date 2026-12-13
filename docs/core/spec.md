@@ -1,0 +1,103 @@
+# Spec: `core` — my engineering standard for coding agents
+
+Status: draft · Tickets: [tickets/](tickets/) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions: [adr/](adr/)
+
+## Problem Statement
+
+Agents produce code that passes their own tests but has poor names, needless abstractions, and
+security controls applied by reflex rather than by risk. Self-review loops (agents testing and
+reviewing each other) don't fix that. Human oversight does, but a 1000-line diff plus pages of
+reasoning is unreviewable. The catalog in this repository is a library of other people's
+workflows (91 skills, 45 agents); none of it states *my* standard, and none of it is enforced.
+
+## Solution
+
+A small `core` collection plus the non-skill pieces a repository needs:
+
+- **Rules** the agent always sees — few, each with when it applies and when it doesn't.
+- **Guardrails** that enforce what can be checked mechanically, shipped as a reusable workflow.
+- **A working agreement** that replaces superpowers' bootstrap: contract first → I approve →
+  implement → change report. I review two short artefacts, not the reasoning.
+- **A learning loop**: every review correction becomes a guardrail, a rule, or nothing — on purpose.
+- **Evals** to check that the rules still help when the model changes.
+
+Everything is plain markdown/TOML/YAML in this repository, so it survives model and harness changes.
+
+## User Stories
+
+### Working agreement
+
+1. As a developer, I want the agent to propose the public contract (signatures, test names, ADR if any) before implementing, so that I catch naming and architecture problems when they're cheap.
+2. As a developer, I want implementation to start only after I approve the contract, so that the agent doesn't drift.
+3. As a developer, I want every change to end with a change report of at most ~15 lines (intent, interface changes, new dependencies, deviations from the contract, security-relevant changes, where to look first), so that I know what happened without reading the reasoning.
+4. As a developer, I want the agent to split work into PRs of at most ~400 changed lines and keep refactors in separate commits, so that diffs stay reviewable.
+5. As a developer, I want superpowers' "always invoke a skill" bootstrap gone, so that agents don't run heavy process on small tasks.
+
+### Rules
+
+6. As a developer, I want rules on naming, simple design, and when a design pattern is justified, so that code reads like a careful human wrote it.
+7. As a developer, I want tests written against public interfaces and contracts only, so that refactoring doesn't break tests.
+8. As a developer, I want each rule to state when it applies, when it doesn't, and what to do when unsure, so that the agent doesn't apply it everywhere.
+9. As a developer, I want the always-loaded rules to stay under ~100 lines, so that they don't crowd out the task.
+
+### Security
+
+10. As a developer, I want a one-page security profile per repository (assets, trust boundaries, ASVS level), so that the agent knows which controls matter here.
+11. As a developer, I want OWASP guidance consulted against that profile, not applied as a checklist, so that controls appear where trust changes hands and nowhere else.
+12. As a developer, I want the agent to flag security-relevant changes outside the profile to me instead of deciding alone, so that I stay in control of risk.
+
+### Guardrails and templates
+
+13. As a developer, I want one reusable workflow that runs secret scanning, Semgrep (with my own rules), and the repository's own lint/type/test command, so that every repo enforces the same floor with one line of YAML.
+14. As a developer, I want `skillctl init` to drop the repository templates (AGENTS.md, security profile, glossary, ADR folder, PR template with change report) into a repo without overwriting existing files, so that a new repo starts with the standard.
+15. As a developer, I want `skillctl install --collection core` to install the whole collection, so that one command sets up a machine or repo.
+
+### Learning loop and evals
+
+16. As a developer, I want a skill that turns a review correction into a proposal (guardrail, rule, or nothing) as a PR to this repository, so that my corrections accumulate instead of repeating.
+17. As a developer, I want 3–5 fixed eval tasks with a short rubric, so that I can compare models and rule changes on my own criteria.
+
+## Implementation Decisions
+
+- **Layout.**
+  - `skills/core/<skill>/` — the collection; installed with `skillctl` like any other.
+  - `templates/repo/` — files `skillctl init` copies into a repository.
+  - `.github/workflows/agent-guardrails.yml` — reusable workflow (`on: workflow_call`).
+  - `guardrails/semgrep/` — my Semgrep rules, referenced by the workflow.
+  - `evals/<task>/` — task prompt, starting repo state, rubric.
+- **Core skills** (names provisional, settled in their tickets):
+  - `working-agreement` — the bootstrap: contract first, approval gate, PR size, change report.
+  - `engineering-standards` — naming, simple design, Rule of Three, deep modules, testing public contracts.
+  - `owasp-security-consult` — imported from my existing global skill, extended to read the security profile.
+  - `correction-to-check` — the learning loop.
+- **Rule format.** Every rule has four parts: principle, applies when, doesn't apply when, if unsure.
+  See ADR-0002.
+- **Bootstrap.** `hooks/session-start` and plugin manifests load `working-agreement` instead of
+  `using-superpowers`. See ADR-0001.
+- **Enforcement order.** Prefer a guardrail; fall back to a rule; skills hold depth. See ADR-0002.
+- **Reusable workflow inputs:** `check-command` (e.g. `just check`), `semgrep-config` (defaults to
+  this repo's rules plus `p/default`), `setup` (language toolchain). Pinned action SHAs, `contents: read`.
+  See ADR-0003.
+- **`skillctl` extensions:** `init [--force]` (copy `templates/repo/`, never overwrite without
+  `--force`, report what was written/skipped) and `install --collection C`. Same seams and
+  testing rules as the existing app.
+
+## Testing Decisions
+
+- `skillctl` changes follow `app/` testing decisions (CLI seam via `create_app(deps)`, snapshots).
+- The reusable workflow is exercised by a caller workflow in this repository against a fixture repo
+  under `guardrails/fixtures/` with one known secret-like string and one known Semgrep hit.
+- Skills and rules are not unit-tested; they are judged by the evals.
+
+## Out of Scope
+
+- A knowledge graph or vector store. The corpus is dozens of documents; grep and links suffice.
+- Agents (`agents/`). Core uses one independent reviewer, defined later if the evals show a need.
+- Harnesses other than Copilot for installation (`skillctl` ADR-0001 still holds).
+- Rewriting or deleting the vendored collections.
+
+## Further Notes
+
+- The current `hooks/session-start` reads `skills/using-superpowers/SKILL.md`, which moved to
+  `skills/superpowers/using-superpowers/` — the hook is already broken in this fork. Ticket 01 fixes
+  it by pointing it at `working-agreement`.
