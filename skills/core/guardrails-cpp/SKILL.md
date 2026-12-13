@@ -5,7 +5,7 @@ description: Set up deterministic C++ guardrails (build and test scaffold, heade
 
 # C++ guardrails
 
-A guardrail is a command that fails on a violation, on any machine, whoever wrote the code. Every guardrail is a recipe in the [`justfile`](references/justfile); `just check` runs all of them. CI is the project's own business: it calls the same recipes, in as many parallel jobs as it likes. This skill writes no CI.
+A guardrail is a command that fails on a violation, on any machine, whoever wrote the code. Every guardrail is a recipe in the [`justfile`](references/justfile); `just check` runs all of them; the agent runs it before pushing. In CI, each recipe is its own job: a separate sensor whose failure tells the agent exactly what broke.
 
 ## Ask first
 
@@ -14,6 +14,7 @@ One question at a time, with the recommended default:
 1. **Header-only library?** Yes → set up the header test (part 2). No → skip it.
 2. **Base branch** for changed-line checks (default: the remote's default branch).
 3. **Which existing parts to keep**: if CMake, a test framework or a test layout exist, adapt to them; never replace them.
+4. **Which CI jobs to set up**: offer one job per recipe (`format-check`, `internal-access`, `tidy`, `test`, `header-test`). Default: all that apply, minus any the project's CI already runs (often unit tests).
 
 ## Rules
 
@@ -76,7 +77,13 @@ just format       rewrites formatting of the changed lines
 
 `GUARDRAILS_BASE` overrides the base (default `origin/<default-branch>`). A CI job sets it: on a PR, to the target branch; on a push, to the previous commit.
 
-## 5. Profile-driven extras
+## 5. CI jobs
+
+Copy the chosen jobs from [`guardrails.yml`](references/guardrails.yml) into `.github/workflows/`. One job per recipe, never one job running `just check`: a red job then names the broken check without reading logs. Each job calls `just <recipe>`, so CI and local runs cannot drift. Fill in the toolchain image and base branch. Changed-line jobs (`format-check`, `tidy`) need `fetch-depth: 0`.
+
+Plant: push the planted violation on a branch → only its job turns red.
+
+## 6. Profile-driven extras
 
 Only when the security profile calls for them, each as its own recipe and PR:
 

@@ -10,6 +10,7 @@
 | Public-interface boundary | every public header compiles on its own (header test); tests don't include `detail/` except listed exceptions |
 | Tests | GoogleTest via ctest |
 | Single check command | `just check` (plain justfile over cmake + ctest) |
+| CI | one job per recipe, chosen at setup ([`guardrails.yml`](../../../skills/core/guardrails-cpp/references/guardrails.yml)) |
 | Profile-driven extras | ASan/UBSan, libFuzzer, CodeQL, Mull |
 
 **Blocked by:** 09
