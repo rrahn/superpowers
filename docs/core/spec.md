@@ -18,7 +18,8 @@ A small `core` collection plus the non-skill pieces a repository needs:
   as one always-on rule block, because skills alone are loaded on demand.
 - **`setup-project`**, which asks for the language and hands over to that language's guardrails
   skill (`guardrails-cpp`, `guardrails-python`, …).
-- **Guardrails** that enforce what can be checked mechanically, shipped as a reusable workflow.
+- **Guardrails** that enforce what can be checked mechanically: one `just` recipe per check, run
+  together by `just check` locally and as one CI workflow file per check.
 - **A working agreement** that replaces superpowers' bootstrap: contract first → I approve →
   implement → change report. I review two short artefacts, not the reasoning.
 - **A learning loop**: every review correction becomes a guardrail, a rule, or nothing — on purpose.
@@ -51,7 +52,7 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 
 ### Guardrails and templates
 
-13. As a developer, I want one reusable workflow that runs secret scanning, Semgrep (with my own rules), and the repository's own lint/type/test command, so that every repo enforces the same floor with one line of YAML.
+13. As a developer, I want every check (secret scanning, Semgrep with my own rules, format, lint, tests, …) to be its own CI workflow, so that a red check tells the agent and me what broke without reading logs.
 14. As a developer, I want `skillctl init` to drop the repository templates (AGENTS.md, security profile, glossary, ADR folder, PR template with change report) into a repo without overwriting existing files, so that a new repo starts with the standard.
 15. As a developer, I want `skillctl install --collection core` to install the whole collection, so that one command sets up a machine or repo.
 
@@ -64,7 +65,7 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 
 18. As a developer, I want one `setup-project` skill that explores the repository, asks which language(s) it uses, and confirms each step with a recommended default, so that setting up a repo is one conversation.
 19. As a developer, I want `setup-project` to hand the language-specific work to a guardrails skill per language, so that adding a language means adding one skill, not editing the setup.
-20. As a developer, I want every guardrails skill to cover the same categories (format, lint and naming, type checks, public-interface boundary, tests, single check command, profile-driven extras), so that every repo gets the same floor whatever the language.
+20. As a developer, I want every guardrails skill to cover the same categories (format, lint and naming, type checks, public-interface boundary, tests, single check command, CI workflows, profile-driven extras), so that every repo gets the same floor whatever the language.
 21. As a developer, I want each guardrail proven by planting a violation and watching the check fail, so that I know it actually bites.
 22. As a developer, I want deliberate exceptions (e.g. tests of SIMD `detail` internals) listed explicitly in the repository, so that new exceptions need a justification.
 23. As a developer, I want extras like sanitizers, fuzzing, or mutation testing enabled only when the security profile calls for them, so that guardrails don't inflate.
@@ -74,8 +75,9 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 - **Layout.**
   - `skills/core/<skill>/` — the collection; installed with `skillctl` like any other.
   - `templates/repo/` — files `skillctl init` copies into a repository.
-  - `.github/workflows/agent-guardrails.yml` — reusable workflow (`on: workflow_call`).
-  - `guardrails/semgrep/` — my Semgrep rules, referenced by the workflow.
+  - `templates/repo/.github/workflows/` — language-neutral CI workflows (`ci_secrets.yml`, `ci_semgrep.yml`).
+  - `skills/core/guardrails-<language>/references/workflows/` — one CI workflow template per recipe.
+  - `guardrails/semgrep/` — my Semgrep rules, checked out by `ci_semgrep.yml`.
   - `evals/<task>/` — task prompt, starting repo state, rubric.
 - **Core skills** (names provisional, settled in their tickets):
   - `working-agreement` — depth behind the rule block: contract first, approval gate, PR size,
@@ -95,9 +97,9 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
   repository locations confirmed in ADR-0004). Plugin harnesses inject the same file through
   `hooks/session-start`. See ADR-0001, ADR-0004.
 - **Enforcement order.** Prefer a guardrail; fall back to a rule; skills hold depth. See ADR-0002.
-- **Reusable workflow inputs:** `check-command` (e.g. `just check`), `semgrep-config` (defaults to
-  this repo's rules plus `p/default`), `setup` (language toolchain). Pinned action SHAs, `contents: read`.
-  See ADR-0003.
+- **CI: one workflow file per check**, written into the repository at setup; never one workflow
+  running `just check`. Language workflows call `just <recipe>`. Pinned action SHAs,
+  `contents: read`. See ADR-0003.
 - **`skillctl` extensions:** `init [--force]` (copy `templates/repo/`, never overwrite without
   `--force`, report what was written/skipped) and `install --collection C`. Same seams and
   testing rules as the existing app.
@@ -105,7 +107,7 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 ## Testing Decisions
 
 - `skillctl` changes follow `app/` testing decisions (CLI seam via `create_app(deps)`, snapshots).
-- The reusable workflow is exercised by a caller workflow in this repository against a fixture repo
+- The security-scan workflows are exercised by a test workflow in this repository against a fixture repo
   under `guardrails/fixtures/` with one known secret-like string and one known Semgrep hit.
 - Always-on acceptance: after install in each scope, a fresh session asked "what is your working
   agreement?" answers from the rule block. Recorded manually in the ticket, per harness.

@@ -57,7 +57,7 @@ Plant: `assert 1 == 2`.
 
 ### 6. Single check command: `just check`
 
-[`justfile`](references/justfile): `check: lint typecheck test`. Mirror it in a pre-commit hook only if the project already uses pre-commit. CI runs `uv sync --locked` and `just check`, nothing else.
+[`justfile`](references/justfile): `check: lint typecheck test`. Mirror it in a pre-commit hook only if the project already uses pre-commit. `just check` is the local command before pushing. In CI, each recipe is its own workflow file that runs `uv sync --locked` and `just <recipe>`, never one workflow running `just check` (ADR-0003).
 
 ### 7. Profile-driven extras
 

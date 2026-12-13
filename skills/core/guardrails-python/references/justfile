@@ -1,6 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-# Everything CI runs
+# Every guardrail; run before pushing
 check: lint typecheck test
 
 lint:
