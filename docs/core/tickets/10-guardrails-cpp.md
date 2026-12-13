@@ -1,6 +1,6 @@
 # 10: `guardrails-cpp`
 
-**What to build:** `skills/core/guardrails-cpp/` with one section per category (ADR-0005), proven on `pairwise_aligner` (header-only, CMake, GoogleTest, gcc + clang CI).
+**What to build:** `skills/core/guardrails-cpp/` with the setup sequence from ADR-0005, proven on `pairwise_aligner` (header-only, CMake, GoogleTest, gcc + clang CI).
 
 | Category | Tooling |
 |---|---|
