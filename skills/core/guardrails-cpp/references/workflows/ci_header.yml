@@ -1,0 +1,33 @@
+# Template: replace <default-branch> and <toolchain-image>; pin actions to commit SHAs.
+
+name: Header
+
+on:
+  push:
+    branches: ['<default-branch>']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: header-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+defaults:
+  run:
+    shell: bash -Eeuo pipefail {0}
+
+jobs:
+  header-test:
+    name: Header test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: { image: <toolchain-image> }
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive, persist-credentials: false }
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: extractions/setup-just@v3
+      - run: just header-test
