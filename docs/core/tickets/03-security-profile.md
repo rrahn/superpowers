@@ -4,9 +4,13 @@
 
 **Blocked by:** 01
 
-**Status:** todo
+**Status:** done
 
-- [ ] Profile template fits on one page, with a filled-in example
-- [ ] Consult only maps surfaces that cross a trust boundary in the profile
-- [ ] Changes outside the profile are flagged to me, not fixed silently
-- [ ] Without a profile, the skill proposes one instead of assuming ASVS L3
+- [x] The copyable profile is one page and includes a clearly fictional filled example
+- [x] Unknown and not-assessed fields are gaps, not evidence of safety
+- [x] Consult maps only documented boundary-crossing surfaces and avoids generic checklists
+- [x] Concerns outside the profile are flagged for approval, not silently fixed or mapped
+- [x] Without a profile, the skill proposes one and asks for confirmation; no ASVS level is assumed
+
+The approved completeness policy allows partial profiles when unknowns are explicit and high-stake
+gaps are surfaced for human review.
