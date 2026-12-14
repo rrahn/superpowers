@@ -1,6 +1,6 @@
 # 11: `guardrails-python`
 
-**What to build:** `skills/core/guardrails-python/` with one section per category (ADR-0005), proven on `app/`. Links to `ai2code/python-uv` for uv usage instead of duplicating it.
+**What to build:** `skills/core/guardrails-python/` with the setup sequence from ADR-0005, proven on `app/`. Links to `ai2code/python-uv` for uv usage instead of duplicating it. Provide one CI workflow template per recipe.
 
 | Category | Tooling |
 |---|---|
@@ -10,6 +10,7 @@
 | Public-interface boundary | tests don't import `_private` names (Semgrep rule from ticket 04) |
 | Tests | pytest |
 | Single check command | `just check` via uv |
+| CI | one workflow per recipe, chosen at setup |
 | Profile-driven extras | Hypothesis, mutmut, pip-audit |
 
 **Blocked by:** 09
