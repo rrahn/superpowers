@@ -1,0 +1,38 @@
+# Template: replace <default-branch> and <toolchain-image>; pin actions to commit SHAs.
+
+name: Lint
+
+on:
+  push:
+    branches: ['<default-branch>']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+defaults:
+  run:
+    shell: bash -Eeuo pipefail {0}
+
+env:
+  # PRs: the target branch. Pushes: the previous tip, so the pushed commits are checked.
+  GUARDRAILS_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || 'origin/<default-branch>' }}
+
+jobs:
+  tidy:
+    name: clang-tidy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: { image: <toolchain-image> }
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive, fetch-depth: 0, persist-credentials: false }
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: astral-sh/setup-uv@v6
+      - uses: extractions/setup-just@v3
+      - run: just tidy

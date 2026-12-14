@@ -1,0 +1,45 @@
+# Guardrails; see test/guardrails/README.md. Adjust paths, base branch and CMake options per project.
+# Format and tidy check only lines changed against `base`, so untouched code is not flagged.
+
+base := env("GUARDRAILS_BASE", "origin/main")
+build_dir := "build/unit"
+header_build_dir := "build/header"
+
+# Pinned so every machine formats and lints identically.
+clang_format := "uvx --from clang-format==23.1.5"
+clang_tidy := "uvx --from clang-tidy==23.1.6"
+
+# Every guardrail; run before committing. Drop header-test if the library is not header-only.
+check: lint test header-test
+
+# Checks that need a configured build tree but no compilation.
+lint: format-check internal-access tidy
+
+configure:
+    cmake -S test/unit -B {{build_dir}} -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+build: configure
+    cmake --build {{build_dir}} -j
+
+test: build
+    ctest --test-dir {{build_dir}} -j --output-on-failure
+
+# Every public header compiles on its own and has a header guard.
+header-test:
+    cmake -S test/header -B {{header_build_dir}} -DCMAKE_BUILD_TYPE=Release
+    cmake --build {{header_build_dir}} -j
+    ctest --test-dir {{header_build_dir}} --output-on-failure
+
+format-check:
+    {{clang_format}} git-clang-format --diff --extensions cpp,hpp "$(git merge-base {{base}} HEAD)" -- include test
+
+# Formats lines changed against `base` in the working tree.
+format:
+    {{clang_format}} git-clang-format --extensions cpp,hpp "$(git merge-base {{base}} HEAD)" -- include test
+
+tidy: configure
+    test/guardrails/tidy_changed_lines.sh "$(git merge-base {{base}} HEAD)" {{build_dir}} {{clang_tidy}}
+
+# Unit tests reach implementation details only where allow-listed.
+internal-access:
+    test/guardrails/check_internal_access.sh

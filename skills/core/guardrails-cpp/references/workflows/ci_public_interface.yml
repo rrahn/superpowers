@@ -1,0 +1,31 @@
+# Template: replace <default-branch> and <toolchain-image>; pin actions to commit SHAs.
+
+name: Public interface
+
+on:
+  push:
+    branches: ['<default-branch>']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-interface-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+defaults:
+  run:
+    shell: bash -Eeuo pipefail {0}
+
+jobs:
+  internal-access:
+    name: Unit tests use the public interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: extractions/setup-just@v3
+      - run: just internal-access
