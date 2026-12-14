@@ -8,6 +8,11 @@
 
 - [ ] Contract format defined: public signatures, test names, ADR if a decision is made
 - [ ] Agent stops at the approval gate; trivial changes (typo, one-line fix) are exempt and say so
+- [ ] Investigation rule, in ADR-0002 form:
+  - **Principle:** investigate, propose, iterate with me, then ask "apply the fix now, or open an issue?"
+  - **Applies when:** I ask to investigate a failure, bug, failing check or unexpected behaviour.
+  - **Doesn't apply when:** I asked for the fix itself, or the failure comes from the agent's own unfinished change in the current task.
+  - **If unsure:** report the root cause and stop before changing code.
 - [ ] Change report format defined (intent, interface changes, new dependencies, deviations, security-relevant, look here first)
 - [ ] `RULES.md` ≤ ~100 lines, shared with ticket 02
 - [ ] Session-start hook reads `skills/core/RULES.md`; no longer reads a missing path

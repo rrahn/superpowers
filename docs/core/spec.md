@@ -36,39 +36,40 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 3. As a developer, I want every change to end with a change report of at most ~15 lines (intent, interface changes, new dependencies, deviations from the contract, security-relevant changes, where to look first), so that I know what happened without reading the reasoning.
 4. As a developer, I want the agent to split work into PRs of at most ~400 changed lines and keep refactors in separate commits, so that diffs stay reviewable.
 5. As a developer, I want superpowers' "always invoke a skill" bootstrap gone, so that agents don't run heavy process on small tasks.
+6. As a developer, when I ask the agent to investigate a failure or bug, I want it to find the root cause, propose fixes, iterate on them with me, and then ask whether to apply the fix now or open an issue, so that I decide what changes and when.
 
 ### Rules
 
-6. As a developer, I want rules on naming, simple design, and when a design pattern is justified, so that code reads like a careful human wrote it.
-7. As a developer, I want tests written against public interfaces and contracts only, so that refactoring doesn't break tests.
-8. As a developer, I want each rule to state when it applies, when it doesn't, and what to do when unsure, so that the agent doesn't apply it everywhere.
-9. As a developer, I want the always-loaded rules to stay under ~100 lines and be present in every fresh session after installing core, globally or in a repository, so that they don't crowd out the task and "always-on" is verified rather than assumed.
+7. As a developer, I want rules on naming, simple design, and when a design pattern is justified, so that code reads like a careful human wrote it.
+8. As a developer, I want tests written against public interfaces and contracts only, so that refactoring doesn't break tests.
+9. As a developer, I want each rule to state when it applies, when it doesn't, and what to do when unsure, so that the agent doesn't apply it everywhere.
+10. As a developer, I want the always-loaded rules to stay under ~100 lines and be present in every fresh session after installing core, globally or in a repository, so that they don't crowd out the task and "always-on" is verified rather than assumed.
 
 ### Security
 
-10. As a developer, I want a one-page security profile per repository (assets, trust boundaries, ASVS level), so that the agent knows which controls matter here.
-11. As a developer, I want OWASP guidance consulted against that profile, not applied as a checklist, so that controls appear where trust changes hands and nowhere else.
-12. As a developer, I want the agent to flag security-relevant changes outside the profile to me instead of deciding alone, so that I stay in control of risk.
+11. As a developer, I want a one-page security profile per repository (assets, trust boundaries, ASVS level), so that the agent knows which controls matter here.
+12. As a developer, I want OWASP guidance consulted against that profile, not applied as a checklist, so that controls appear where trust changes hands and nowhere else.
+13. As a developer, I want the agent to flag security-relevant changes outside the profile to me instead of deciding alone, so that I stay in control of risk.
 
 ### Guardrails and templates
 
-13. As a developer, I want every check (secret scanning, Semgrep with my own rules, format, lint, tests, …) to be its own CI workflow, so that a red check tells the agent and me what broke without reading logs.
-14. As a developer, I want `skillctl init` to drop the repository templates (AGENTS.md, security profile, glossary, ADR folder, PR template with change report) into a repo without overwriting existing files, so that a new repo starts with the standard.
-15. As a developer, I want `skillctl install --collection core` to install the whole collection, so that one command sets up a machine or repo.
+14. As a developer, I want every check (secret scanning, Semgrep with my own rules, format, lint, tests, …) to be its own CI workflow, so that a red check tells the agent and me what broke without reading logs.
+15. As a developer, I want `skillctl init` to drop the repository templates (AGENTS.md, security profile, glossary, ADR folder, PR template with change report) into a repo without overwriting existing files, so that a new repo starts with the standard.
+16. As a developer, I want `skillctl install --collection core` to install the whole collection, so that one command sets up a machine or repo.
 
 ### Learning loop and evals
 
-16. As a developer, I want a skill that turns a review correction into a proposal (guardrail, rule, or nothing) as a PR to this repository, so that my corrections accumulate instead of repeating.
-17. As a developer, I want 3–5 fixed eval tasks with a short rubric, so that I can compare models and rule changes on my own criteria.
+17. As a developer, I want a skill that turns a review correction into a proposal (guardrail, rule, or nothing) as a PR to this repository, so that my corrections accumulate instead of repeating.
+18. As a developer, I want 3–5 fixed eval tasks with a short rubric, so that I can compare models and rule changes on my own criteria.
 
 ### Project setup
 
-18. As a developer, I want one `setup-project` skill that explores the repository, asks which language(s) it uses, and confirms each step with a recommended default, so that setting up a repo is one conversation.
-19. As a developer, I want `setup-project` to hand the language-specific work to a guardrails skill per language, so that adding a language means adding one skill, not editing the setup.
-20. As a developer, I want every guardrails skill to cover the same categories (format, lint and naming, type checks, public-interface boundary, tests, single check command, CI workflows, profile-driven extras), so that every repo gets the same floor whatever the language.
-21. As a developer, I want each guardrail proven by planting a violation and watching the check fail, so that I know it actually bites.
-22. As a developer, I want deliberate exceptions (e.g. tests of SIMD `detail` internals) listed explicitly in the repository, so that new exceptions need a justification.
-23. As a developer, I want extras like sanitizers, fuzzing, or mutation testing enabled only when the security profile calls for them, so that guardrails don't inflate.
+19. As a developer, I want one `setup-project` skill that explores the repository, asks which language(s) it uses, and confirms each step with a recommended default, so that setting up a repo is one conversation.
+20. As a developer, I want `setup-project` to hand the language-specific work to a guardrails skill per language, so that adding a language means adding one skill, not editing the setup.
+21. As a developer, I want every guardrails skill to cover the same categories (format, lint and naming, type checks, public-interface boundary, tests, single check command, CI workflows, profile-driven extras), so that every repo gets the same floor whatever the language.
+22. As a developer, I want each guardrail proven by planting a violation and watching the check fail, so that I know it actually bites.
+23. As a developer, I want deliberate exceptions (e.g. tests of SIMD `detail` internals) listed explicitly in the repository, so that new exceptions need a justification.
+24. As a developer, I want extras like sanitizers, fuzzing, or mutation testing enabled only when the security profile calls for them, so that guardrails don't inflate.
 
 ## Implementation Decisions
 
