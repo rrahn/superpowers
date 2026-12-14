@@ -18,6 +18,9 @@ note = "Origin not recorded yet."
 [collections.core]
 note = "Internally maintained."
 
+[collections.core.skills.owasp-security-consult]
+local = "~/.copilot/skills/owasp-security-consult"
+
 [collections.misc]
 note = "Internally maintained."
 
