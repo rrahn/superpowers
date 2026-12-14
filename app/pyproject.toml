@@ -41,7 +41,10 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "UP", "B", "S", "N", "SIM", "RUF", "D"]
+select = ["E", "W", "F", "I", "UP", "B", "S", "N", "SIM", "RUF", "D", "SLF001", "PLC2701"]
+# PLC2701 (importing a private name) is a preview rule; only explicitly selected preview rules run.
+preview = true
+explicit-preview-rules = true
 ignore = ["D105", "D107"]
 
 [tool.ruff.lint.pydocstyle]
