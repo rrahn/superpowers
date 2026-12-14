@@ -115,6 +115,9 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 - Guardrails skills are accepted by running them on a real repository per language
   (`pairwise_aligner` for C++, `app/` for Python), with each planted violation failing `just check`.
 - Skills and rules are not unit-tested; they are judged by the evals.
+- `CLAUDE.md`'s eval requirement (adversarial pressure tests, before/after results) applies to
+  behaviour-shaping `core` content: `RULES.md`, the working agreement, `setup-project`. Guardrails
+  skills produce deterministic checks, so planted violations are their proof; no behavioural eval.
 
 ## Out of Scope
 
