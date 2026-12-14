@@ -42,12 +42,12 @@ else
     exit 1
 fi
 
-# Test 3: Check using-superpowers skill exists (critical for bootstrap)
-echo "Test 3: Checking using-superpowers skill (required for bootstrap)..."
-if [ -f "$SUPERPOWERS_SKILLS_DIR/using-superpowers/SKILL.md" ]; then
-    echo "  [PASS] using-superpowers skill exists"
+# Test 3: Check core rules exist for bootstrap injection
+echo "Test 3: Checking core rules..."
+if [ -f "$SUPERPOWERS_SKILLS_DIR/core/RULES.md" ]; then
+    echo "  [PASS] Core rules exist"
 else
-    echo "  [FAIL] using-superpowers skill not found (required for bootstrap)"
+    echo "  [FAIL] Core rules not found"
     exit 1
 fi
 
@@ -60,13 +60,20 @@ else
     exit 1
 fi
 
-# Test 5: Verify bootstrap text does not reference a hardcoded skills path
-echo "Test 5: Checking bootstrap does not advertise a wrong skills path..."
-if grep -q 'configDir}/skills/superpowers/' "$SUPERPOWERS_PLUGIN_FILE"; then
-    echo "  [FAIL] Plugin still references old configDir skills path"
+# Test 5: Verify bootstrap no longer forces using-superpowers
+echo "Test 5: Checking bootstrap uses core rules..."
+if grep -q 'using-superpowers\|EXTREMELY_IMPORTANT' "$SUPERPOWERS_PLUGIN_FILE"; then
+    echo "  [FAIL] Plugin still bootstraps using-superpowers"
     exit 1
 else
-    echo "  [PASS] Plugin does not advertise a misleading skills path"
+    echo "  [PASS] Plugin does not force the old bootstrap"
+fi
+
+# Test 5b: Keep the old onboarding skill manually invocable, not automatic.
+using_skill="$REPO_ROOT/skills/superpowers/using-superpowers/SKILL.md"
+if ! sed -n '1,6p' "$using_skill" | grep -q '^disable-model-invocation: true$'; then
+    echo "  [FAIL] using-superpowers can still auto-invoke"
+    exit 1
 fi
 
 # Test 6: Verify personal test skill was created
@@ -77,6 +84,53 @@ else
     echo "  [FAIL] Personal test skill fixture not found"
     exit 1
 fi
+
+# Test 7: Verify OpenCode injects RULES.md without the old bootstrap.
+echo "Test 7: Checking injected core rules..."
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+
+const { SuperpowersPlugin } = await import(
+  pathToFileURL(process.env.SUPERPOWERS_PLUGIN_FILE).href
+);
+const plugin = await SuperpowersPlugin({ client: {}, directory: process.cwd() });
+const output = {
+  messages: [{
+    info: { role: 'user' },
+    parts: [{ type: 'text', text: 'original request' }],
+  }],
+};
+await plugin['experimental.chat.messages.transform']({}, output);
+const injected = output.messages[0].parts[0].text;
+assert.match(injected, /<CORE_RULES>/);
+assert.match(injected, /Wait for\s+approval before coding/);
+assert.match(injected, /OpenCode's native `skill` tool/);
+assert.doesNotMatch(injected, /using-superpowers|must invoke.*skill/i);
+JS
+
+# Test 8: Verify the session hook emits the rules in each harness payload.
+echo "Test 8: Checking session hook payloads..."
+assert_hook_context() {
+    local platform="$1"
+    local output="$2"
+    HOOK_OUTPUT="$output" HOOK_PLATFORM="$platform" node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+
+const payload = JSON.parse(process.env.HOOK_OUTPUT);
+const context = process.env.HOOK_PLATFORM === 'cursor'
+  ? payload.additional_context
+  : process.env.HOOK_PLATFORM === 'claude'
+    ? payload.hookSpecificOutput?.additionalContext
+    : payload.additionalContext;
+assert.match(context, /<CORE_RULES>/);
+assert.match(context, /Wait for\s+approval before coding/);
+assert.doesNotMatch(context, /using-superpowers|must invoke.*skill/i);
+JS
+}
+assert_hook_context cursor "$(env CURSOR_PLUGIN_ROOT="$REPO_ROOT" CLAUDE_PLUGIN_ROOT= COPILOT_CLI= "$REPO_ROOT/hooks/session-start")"
+assert_hook_context claude "$(env CURSOR_PLUGIN_ROOT= CLAUDE_PLUGIN_ROOT="$REPO_ROOT" COPILOT_CLI= "$REPO_ROOT/hooks/session-start")"
+assert_hook_context copilot "$(env CURSOR_PLUGIN_ROOT= CLAUDE_PLUGIN_ROOT= COPILOT_CLI=1 "$REPO_ROOT/hooks/session-start")"
 
 echo ""
 echo "=== All plugin loading tests passed ==="

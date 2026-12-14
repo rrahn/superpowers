@@ -3,19 +3,23 @@
 **Status:** accepted
 
 Copilot loads skills on demand by description; copying `skills/core/` into a scope does not put
-anything in every session. Plugin harnesses that register `hooks/session-start`
-(Claude Code, Cursor) can inject context through it, but `skillctl` installs skills, not plugins.
+anything in every session. Harness integrations can deliver the rule block through native
+instructions, session hooks, a plugin message transform, or a root instruction import; `skillctl`
+installs skills, not plugins.
 
 So the always-on content lives in one file, `skills/core/RULES.md` (≤ ~100 lines), and has two
-delivery paths:
+delivery mechanisms:
 
-- **Copilot:** `skillctl install --collection core` writes it as a marker-delimited managed block
-  into the scope's always-on instructions file: the user-level instructions file for the global
-  scope and `AGENTS.md` (or `.github/copilot-instructions.md`) for the repository scope. Text outside
-  the markers is never touched. Ticket 01 confirms the exact locations against current Copilot docs
-  and records them here.
-- **Plugin harnesses that register the hook (Claude Code, Cursor):** `hooks/session-start` injects
-  the same file. The documented Codex install only links skills, so Codex is out of scope until it
-  gets its own instructions-file integration and acceptance check.
+- **Copilot:** global instructions live in `~/.copilot/copilot-instructions.md`; repository
+  instructions may use `AGENTS.md` or `.github/copilot-instructions.md`. `skillctl install
+  --collection core` writes a marker-delimited managed block into the selected file. Text outside
+  the markers is never touched. See [VS Code custom instructions
+  reference](https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference).
+- **Claude Code, Cursor, and Copilot CLI:** `hooks/session-start` injects the same file using each
+  harness's expected session-start payload.
+- **OpenCode:** the plugin injects the file into the first user message. **Gemini CLI:** `GEMINI.md`
+  imports the file.
+- **Codex:** out of scope until collection install supports its instructions file and has an
+  acceptance check.
 
 Accepted only when a fresh session in each scope answers from the block.

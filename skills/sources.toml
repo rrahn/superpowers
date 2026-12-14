@@ -8,11 +8,15 @@ version = 1
 [collections.mattpocock]
 upstream = { github = "mattpocock/skills", ref = "main", path = "skills" }
 
+# Fork-specific override: upstream refreshes may re-enable auto-invocation.
 [collections.superpowers]
 upstream = { github = "obra/superpowers", ref = "main", path = "skills" }
 
 [collections.ai2code]
 note = "Origin not recorded yet."
+
+[collections.core]
+note = "Internally maintained."
 
 [collections.misc]
 note = "Internally maintained."

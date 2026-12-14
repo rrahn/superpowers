@@ -125,6 +125,5 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 
 ## Further Notes
 
-- The current `hooks/session-start` reads `skills/using-superpowers/SKILL.md`, which moved to
-  `skills/superpowers/using-superpowers/` — the hook is already broken in this fork. Ticket 01 fixes
-  it by pointing it at `skills/core/RULES.md`.
+- Ticket 01 replaces the broken `using-superpowers` bootstrap with `skills/core/RULES.md` across
+  session hooks and supported plugin entry points; the skill remains manually invocable.

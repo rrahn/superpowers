@@ -55,14 +55,13 @@ Codex has native skill discovery — it scans `~/.agents/skills/` at startup, pa
 ~/.agents/skills/superpowers/ → ~/.codex/superpowers/skills/
 ```
 
-The `using-superpowers` skill is discovered automatically and enforces skill usage discipline — no additional configuration needed.
+The `using-superpowers` skill remains available for manual invocation; it is not an automatic bootstrap. Core `RULES.md` is not installed for Codex by this setup (see [ADR-0004](../core/adr/0004-always-on-rule-block.md)).
 
 ## Usage
 
 Skills are discovered automatically. Codex activates them when:
 - You mention a skill by name (e.g., "use brainstorming")
 - The task matches a skill's description
-- The `using-superpowers` skill directs Codex to use one
 
 ### Personal Skills
 
