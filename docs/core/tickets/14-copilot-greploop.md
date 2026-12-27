@@ -8,6 +8,7 @@ A login alone is not provenance: every workflow that posts with `GITHUB_TOKEN` a
 
 **Status:** todo
 
+- [ ] Before each round, merges the latest `<issue>-tests` and `<issue>-code` into the PR branch and pushes (ADR-0006); refuses to start a round when either has commits the PR head lacks
 - [ ] Stops at 5/5 with no unresolved actionable findings on the current head, or after 3 rounds, and then asks me
 - [ ] Never force-pushes, never merges, never resolves another reviewer's threads
 - [ ] Helper tested with recorded API responses: stale review, changed head, score parsing, pagination, and a review from the same login without a matching verifier run (rejected)

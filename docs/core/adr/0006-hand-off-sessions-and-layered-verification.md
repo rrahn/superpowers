@@ -19,9 +19,11 @@ session's history.
    failure messages of failing acceptance tests, not their source. It may add tests for complex
    internals only as listed exceptions (story 23).
 4. **Verify.** The Test session's tests live on `<issue>-tests`, the Code session's work on
-   `<issue>-code`, both branched from base. The PR branch merges both, so L2 runs the acceptance
-   tests against the code on one head. The PR runs L1, then L2, then L3. Failures and findings go
-   back to the Code session. After 3 rounds without a clean result, I am asked what to do.
+   `<issue>-code`, both branched from base. Before every round, the Verify session merges the
+   latest of both into the PR branch and pushes, so L2 runs the acceptance tests against the
+   current code on one head. The PR runs L1, then L2, then L3. Failures and findings go back to the
+   Code session, whose fixes land on `<issue>-code` and reach the PR branch at the next round.
+   After 3 rounds without a clean result, I am asked what to do.
 5. **Commit.** I approve and merge. Agents never merge.
 
 **Layers.** Cheapest and most deterministic first; L3 runs only when L1 and L2 are green.
