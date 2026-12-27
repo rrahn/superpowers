@@ -1,6 +1,6 @@
 # 12: rstack source
 
-**What to build:** `skillctl sources add rstack --github michaelshimeles/rstack --ref main --path ''`, then `skillctl upstream sync rstack` for `unslop`, `before-and-after`, and `evidence-driven-testing` only. Licenses stay in each skill folder.
+**What to build:** `skillctl sources add rstack --github michaelshimeles/rstack --ref main --path ''`, then `skillctl upstream sync rstack unslop before-and-after evidence-driven-testing`. Without the skill paths, sync would vendor every pending upstream skill. Licenses stay in each skill folder.
 
 **Blocked by:** none
 

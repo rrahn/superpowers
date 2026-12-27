@@ -40,10 +40,12 @@ Code Review may run too, but it is advisory: it reads its instructions from the 
 approve the contract before the Test and Code sessions start, and I approve and merge the PR.
 Sessions are roles, not `agents/` definitions.
 
-**Rejected: one agent per change** that plans, writes tests and code test-first, reviews itself,
-and loops until its reviewer is satisfied (rstack's workflow, superpowers'
-`subagent-driven-development`). It is simpler and needs no hand-off artefact, but the tests and the
-review share the implementer's assumptions, which is the failure this spec exists to fix.
+**Rejected: one implementer per change** that writes its own tests test-first, then hands the
+diff to reviewers (rstack's workflow with Greptile, superpowers' `subagent-driven-development`
+with separate spec and quality reviewers). The review there is independent, but the tests are not:
+the implementer writes them, so they encode its reading of the task, and the reviewers judge code
+against those tests. It is simpler and needs no hand-off artefact. We keep its independent review
+as L3 and add what it lacks: tests written from the issue by a session that never sees the code.
 
 **Costs we accept.** Acceptance tests are written before the code exists, so the seams must be
 agreed in the contract. Each repository needs the verifier workflow and Copilot requests for it.
