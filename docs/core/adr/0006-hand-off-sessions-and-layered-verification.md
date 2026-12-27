@@ -18,8 +18,10 @@ session's history.
 3. **Code.** Implements the issue. It never edits the test session's files. It sees the names and
    failure messages of failing acceptance tests, not their source. It may add tests for complex
    internals only as listed exceptions (story 23).
-4. **Verify.** The PR runs L1, then L2, then L3. Failures and findings go back to the Code session.
-   After 3 rounds without a clean result, I am asked what to do.
+4. **Verify.** The Test session's tests live on `<issue>-tests`, the Code session's work on
+   `<issue>-code`, both branched from base. The PR branch merges both, so L2 runs the acceptance
+   tests against the code on one head. The PR runs L1, then L2, then L3. Failures and findings go
+   back to the Code session. After 3 rounds without a clean result, I am asked what to do.
 5. **Commit.** I approve and merge. Agents never merge.
 
 **Layers.** Cheapest and most deterministic first; L3 runs only when L1 and L2 are green.

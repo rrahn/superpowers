@@ -111,9 +111,9 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 - **Verifier.** A gh-aw workflow template (`templates/repo/.github/workflows/`) on the Copilot
   engine: prompt from the base branch, read-only, threat detection, one review through safe
   outputs with findings and `Confidence score: N/5`. Copilot Code Review is advisory. See ADR-0006.
-- **rstack source.** `skills/rstack/` vendors `unslop`, `before-and-after`, and
-  `evidence-driven-testing` from `michaelshimeles/rstack`. Its Greptile `greploop` is not
-  vendored; `copilot-greploop` keeps its freshness checks and 5/5 target.
+- **rstack source.** `skills/rstack/` vendors the licensed skills `unslop` and `before-and-after`
+  from `michaelshimeles/rstack`. Its own skills have no license and stay upstream. Its Greptile
+  `greploop` is not vendored; `copilot-greploop` keeps its freshness checks and 5/5 target.
 - **Rule format.** Every rule has four parts: principle, applies when, doesn't apply when, if unsure.
   See ADR-0002.
 - **Always-on rule block.** `skills/core/RULES.md` (≤ ~100 lines) holds the working agreement digest
