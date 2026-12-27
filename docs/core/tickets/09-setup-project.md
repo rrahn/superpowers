@@ -10,3 +10,4 @@
 - [ ] Unknown language: stops and says which guardrails skill is missing
 - [ ] Never overwrites existing config without asking; reports written / skipped files
 - [ ] Ends with a change report of what was set up and what was deferred
+- [ ] Asks for the acceptance-test seam and the verifier setup (story 25); the checks behind them come with ticket 16

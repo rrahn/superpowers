@@ -19,3 +19,4 @@
 
 - [ ] Each category ends with a planted violation that fails `just check`, then is reverted
 - [ ] `app/` passes unchanged or with a minimal, separate PR
+- [ ] Covers the L1 categories of story 21 (complexity, duplication, dead code, dependency scan) or leaves them to ticket 16 with a note
