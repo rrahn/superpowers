@@ -28,3 +28,5 @@
 - clang cannot compile the library, so there is no second compiler yet; the tidy wrapper ignores clang parse errors.
 - The header self-containment test fails today; it is a separate recipe, not part of `check`.
 - CMake presets were not needed; a plain justfile is simpler.
+
+**Extended by:** ticket 16 (complexity, duplication, dead code, dependency scan; acceptance tests at the public API).

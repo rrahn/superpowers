@@ -28,3 +28,25 @@ trust boundaries, target ASVS level, accepted risks.
 rule, or a deliberate "nothing".
 
 **Eval task**: a fixed task with a starting state and a rubric, used to compare models and rules.
+
+**Hand-off artefact**: the GitHub issue holding the approved contract, its acceptance scenarios,
+and their seams. Sessions start from it, not from another session's history. _Avoid_: plan file,
+context dump.
+
+**Session**: one role in the hand-off (Plan, Test, Code, Verify) run with its own context and
+worktree. _Avoid_: agent, when you mean an `agents/` definition.
+
+**Seam**: the public boundary a test runs at (a browser page, an HTTP API, a CLI, a library's
+public API). Agreed in the contract.
+
+**Acceptance test**: a test of one acceptance scenario at its seam, written by the Test session
+and shown to fail on the base branch before the Code session starts. _Avoid_: unit test, spec test.
+
+**Verification layer**: L1 static (reads the code), L2 dynamic (runs the code), L3 agentic (an
+agent uses the code). Run in that order.
+
+**Verifier**: the L3 reviewer whose instructions come from the base branch, so a PR cannot change
+them. Posts findings and a confidence score. _Avoid_: gate, judge.
+
+**Confidence score**: the verifier's 0–5 rating of the current head; 5 means ready for my approval.
+It counts only with no unresolved actionable findings.

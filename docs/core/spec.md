@@ -6,8 +6,9 @@ Status: draft · Tickets: [tickets/](tickets/) · Vocabulary: [GLOSSARY.md](GLOS
 
 Agents produce code that passes their own tests but has poor names, needless abstractions, and
 security controls applied by reflex rather than by risk. Self-review loops (agents testing and
-reviewing each other) don't fix that. Human oversight does, but a 1000-line diff plus pages of
-reasoning is unreviewable. The catalog in this repository is a library of other people's
+reviewing each other) don't fix that: the tests and the review share the implementer's
+assumptions. Human oversight does, but a 1000-line diff plus pages of reasoning is unreviewable,
+and my time is wasted on problems a check could have found. The catalog in this repository is a library of other people's
 workflows (91 skills, 45 agents); none of it states *my* standard, and none of it is enforced.
 
 ## Solution
@@ -22,6 +23,9 @@ A small `core` collection plus the non-skill pieces a repository needs:
   together by `just check` locally and as one CI workflow file per check.
 - **A working agreement** that replaces superpowers' bootstrap: contract first → I approve →
   implement → change report. I review two short artefacts, not the reasoning.
+- **Hand-off sessions and layered verification**: the approved contract goes into the issue;
+  independent Test and Code sessions work from it; the PR passes static checks, then dynamic tests,
+  then an agentic verifier before I am asked to approve and merge. See ADR-0006.
 - **A learning loop**: every review correction becomes a guardrail, a rule, or nothing — on purpose.
 - **Evals** to check that the rules still help when the model changes.
 
@@ -41,7 +45,7 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 ### Rules
 
 7. As a developer, I want rules on naming, simple design, and when a design pattern is justified, so that code reads like a careful human wrote it.
-8. As a developer, I want tests written against public interfaces and contracts only, so that refactoring doesn't break tests.
+8. As a developer, I want tests written at the seams agreed in the contract, acceptance and end-to-end tests first, with tests of internals only as listed exceptions, so that refactoring doesn't break tests and tests prove what users see.
 9. As a developer, I want each rule to state when it applies, when it doesn't, and what to do when unsure, so that the agent doesn't apply it everywhere.
 10. As a developer, I want the always-loaded rules to stay under ~100 lines and be present in every fresh session after installing core, globally or in a repository, so that they don't crowd out the task and "always-on" is verified rather than assumed.
 
@@ -66,10 +70,20 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
 
 19. As a developer, I want one `setup-project` skill that explores the repository, asks which language(s) it uses, and confirms each step with a recommended default, so that setting up a repo is one conversation.
 20. As a developer, I want `setup-project` to hand the language-specific work to a guardrails skill per language, so that adding a language means adding one skill, not editing the setup.
-21. As a developer, I want every guardrails skill to cover the same categories (format, lint and naming, type checks, public-interface boundary, tests, single check command, CI workflows, profile-driven extras), so that every repo gets the same floor whatever the language.
+21. As a developer, I want every guardrails skill to cover the same categories (format, lint and naming, type checks, complexity, duplication, dead code, dependency scan, public-interface boundary, acceptance tests, single check command, CI workflows, profile-driven extras), so that every repo gets the same floor whatever the language.
 22. As a developer, I want each guardrail proven by planting a violation and watching the check fail, so that I know it actually bites.
 23. As a developer, I want deliberate exceptions (e.g. tests of SIMD `detail` internals) listed explicitly in the repository, so that new exceptions need a justification.
-24. As a developer, I want extras like sanitizers, fuzzing, or mutation testing enabled only when the security profile calls for them, so that guardrails don't inflate.
+24. As a developer, I want extras like sanitizers, fuzzing, mutation testing, load tests, or Lighthouse audits enabled only when the security profile or the project type calls for them, so that guardrails don't inflate.
+25. As a developer, I want `setup-project` to ask where acceptance tests run (browser, HTTP API, CLI, or a library's public API) and how the verifier is set up, so that every repository has an end-to-end seam and an agentic reviewer.
+
+### Hand-off and verification
+
+26. As a developer, I want the approved contract, including acceptance scenarios and their seams, written into the GitHub issue, so that later sessions start from that artefact instead of a chat history.
+27. As a developer, I want a separate Test session to write acceptance tests from the issue and show they fail on the base branch, so that the tests don't share the implementer's assumptions.
+28. As a developer, I want the Code session unable to change the Test session's files, enforced by a guardrail, so that code is fitted to the spec and not tests to the code.
+29. As a developer, I want static checks, then dynamic tests, then the agentic verifier to run in that order, so that expensive review only sees code the cheap checks accept.
+30. As a developer, I want a verifier whose instructions a PR cannot change to review the diff against the issue and post a confidence score from 0 to 5, so that I'm asked to approve only at 5/5 with no unresolved actionable findings on the current head.
+31. As a developer, I want the fix loop to stop after 3 verification rounds and ask me, and never merge, so that I stay in control of scope and integration.
 
 ## Implementation Decisions
 
@@ -90,6 +104,16 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
     in the security profile with me, then invokes the matching guardrails skill(s). See ADR-0005.
   - `guardrails-cpp`, `guardrails-python` — user-invoked via `setup-project`; one section per
     guardrail category, each ending with the planted-violation proof.
+  - `acceptance-tests` — the Test session: reads the issue only, writes tests at the agreed
+    seams, shows them failing on the base branch.
+  - `copilot-greploop` — the fix loop on a PR: waits for a fresh verifier review of the current
+    head, triages findings (fix, defer, decline), replies and resolves, stops at 5/5 or 3 rounds.
+- **Verifier.** A gh-aw workflow template (`templates/repo/.github/workflows/`) on the Copilot
+  engine: prompt from the base branch, read-only, threat detection, one review through safe
+  outputs with findings and `Confidence score: N/5`. Copilot Code Review is advisory. See ADR-0006.
+- **rstack source.** `skills/rstack/` vendors `unslop`, `before-and-after`, and
+  `evidence-driven-testing` from `michaelshimeles/rstack`. Its Greptile `greploop` is not
+  vendored; `copilot-greploop` keeps its freshness checks and 5/5 target.
 - **Rule format.** Every rule has four parts: principle, applies when, doesn't apply when, if unsure.
   See ADR-0002.
 - **Always-on rule block.** `skills/core/RULES.md` (≤ ~100 lines) holds the working agreement digest
@@ -114,12 +138,17 @@ Everything is plain markdown/TOML/YAML in this repository, so it survives model 
   agreement?" answers from the rule block. Recorded manually in the ticket, per harness.
 - Guardrails skills are accepted by running them on a real repository per language
   (`pairwise_aligner` for C++, `app/` for Python), with each planted violation failing `just check`.
+- `copilot-greploop`'s helper script is tested with recorded GitHub API responses: stale reviews,
+  a changed head, the score parser, and thread pagination.
+- The verifier is accepted by running it on one real repository and showing a planted defect
+  lowers the score.
 - Skills and rules are not unit-tested; they are judged by the evals.
 
 ## Out of Scope
 
 - A knowledge graph or vector store. The corpus is dozens of documents; grep and links suffice.
-- Agents (`agents/`). Core uses one independent reviewer, defined later if the evals show a need.
+- Agents (`agents/`). The Plan, Test, Code, and Verify roles are sessions that share the issue, not
+  agent definitions (ADR-0006).
 - Harnesses other than Copilot for installation (`skillctl` ADR-0001 still holds).
 - Rewriting or deleting the vendored collections.
 
